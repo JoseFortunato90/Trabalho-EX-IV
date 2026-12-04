@@ -8,11 +8,12 @@ Este diretório contém a interface web do **Exam Generator**, responsável por:
 - gerar questões objetivas e/ou subjetivas;
 - gerar provas completas com distribuição por tipo;
 - apresentar questões, gabarito, explicações e critérios de correção;
-- editar localmente questões e provas geradas, incluindo remoção e reordenação.
+- editar localmente questões e provas geradas, incluindo remoção e reordenação;
+- gerar e baixar PDFs de prova e de trabalho de revisão.
 
 A entrega atual **não inclui** autenticação, multiusuário, aprovação persistida,
-persistência de edições, exportação de provas no frontend, listagem/remoção de
-documentos ou gestão de histórico.
+persistência de edições ou PDFs, listagem/remoção de documentos ou gestão de
+histórico.
 
 ## 2. Restrições do projeto
 
@@ -98,6 +99,8 @@ completa da API.
 | POST | `/documents/upload` | `multipart/form-data` com `file` (`.pdf`/`.txt`) | `{ message, document_id, filename, chunks_indexed }` |
 | POST | `/questions/generate` | `{ query, types: ("multiple_choice" \| "subjective")[] }` | `QuestionResponse[]` |
 | POST | `/exams/generate` | `{ title, query, quantity, multiple_choice, subjective }` | `{ title, questions: QuestionResponse[] }` |
+| POST | `/exams/pdf/from-exam?include_answer_key=false` | `ExamResponse` | `application/pdf` (prova sem gabarito) |
+| POST | `/exams/pdf/from-exam?include_answer_key=true` | `ExamResponse` | `application/pdf` (revisão com gabarito) |
 
 Regras espelhadas no frontend:
 
@@ -105,8 +108,13 @@ Regras espelhadas no frontend:
 - Em `/exams/generate`: `quantity` entre 1 e 50 e
   `multiple_choice + subjective === quantity`.
 - Upload aceita apenas PDF/TXT não vazio; o frontend limita a 20 MB.
+- O PDF é gerado no backend e baixado como blob. `include_answer_key=false`
+  gera a prova; `true` gera o trabalho de revisão com gabarito.
+- O backend usa o endpoint `/exams/pdf/from-exam`, que **não chama o LLM** e
+  recebe a prova já editada.
 - Erros do FastAPI podem vir como `detail` string (400/500) ou lista de
-  validação (422). Use `normalizeApiError`.
+  validação (422). Use `normalizeApiError`. Em respostas de PDF, o corpo do erro
+  pode chegar como blob; `features/exports/api.ts` converte para JSON.
 
 ### Limitações conhecidas do backend
 
@@ -132,10 +140,12 @@ src/
 ├── features/
 │   ├── documents/          # API, schemas, storage, context e componentes
 │   ├── questions/          # API, schemas, formulário, resultados e edição
-│   └── exams/              # API, schemas, formulário, resultados e edição
+│   ├── exams/              # API, schemas, formulário, resultados e edição
+│   └── exports/            # Cliente, schemas e diálogo de exportação PDF
 ├── lib/
 │   ├── api-client.ts       # Instância Axios centralizada
 │   ├── api-error.ts        # Normalização de erros do FastAPI
+│   ├── download.ts         # Download de Blob no navegador
 │   ├── env.ts              # Leitura de variáveis Vite
 │   ├── health.ts           # GET /
 │   └── format.ts           # Formatação de tamanho de arquivo
@@ -159,6 +169,10 @@ src/
   manualmente nesta etapa.
 - Componentes somente leitura (`QuestionCard`, `ExamResult`) permanecem
   separados dos componentes de edição.
+- A exportação PDF usa `savedDraft` (prova salva/editada), nunca o resultado
+  bruto da geração. O PDF não é persistido; o usuário baixa o arquivo.
+- O nome do arquivo vem de `Content-Disposition`; há fallback local baseado no
+  título e no modo de exportação.
 
 ## 7. Convenções de código
 
@@ -186,7 +200,8 @@ src/
   - persistência do documento;
   - chamadas de API com respostas simuladas;
   - renderização de questões objetivas/subjetivas e gabarito;
-  - edição, remoção, reordenação, normalização e validação de rascunhos.
+  - edição, remoção, reordenação, normalização e validação de rascunhos;
+  - exportação de PDF, extração de nome do arquivo e download de blob.
 - Antes de concluir uma alteração, execute:
 
 ```bash

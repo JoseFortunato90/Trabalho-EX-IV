@@ -1,7 +1,7 @@
 # Exam Generator — Frontend
 
-Interface web em React + TypeScript para envio de documentos, geração de
-questões e montagem de provas com apoio de RAG e LLM.
+Interface web em React + TypeScript para envio de documentos, geração e edição
+de questões e provas com apoio de RAG e LLM, além de exportação em PDF.
 
 ## Requisitos
 
