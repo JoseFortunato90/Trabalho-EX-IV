@@ -7,10 +7,12 @@ Este diretório contém a interface web do **Exam Generator**, responsável por:
 - enviar documentos PDF/TXT para indexação no backend;
 - gerar questões objetivas e/ou subjetivas;
 - gerar provas completas com distribuição por tipo;
-- apresentar questões, gabarito, explicações e critérios de correção.
+- apresentar questões, gabarito, explicações e critérios de correção;
+- editar localmente questões e provas geradas, incluindo remoção e reordenação.
 
 A entrega atual **não inclui** autenticação, multiusuário, aprovação persistida,
-exportação de provas, listagem/remoção de documentos ou gestão de histórico.
+persistência de edições, exportação de provas no frontend, listagem/remoção de
+documentos ou gestão de histórico.
 
 ## 2. Restrições do projeto
 
@@ -20,8 +22,8 @@ exportação de provas, listagem/remoção de documentos ou gestão de históric
   frontend; nunca altere o backend para acomodar a interface.
 - Não implementar funcionalidades fora do escopo atual sem autorização.
 - Não versionar segredos, arquivos `.env`, `node_modules`, `dist` ou cobertura.
-- O desenvolvimento ocorre na branch `feature/frontend-interface`, criada a
-  partir de `develop`. A integração será feita por Pull Request para `develop`.
+- O desenvolvimento ocorre em branches `feature/frontend-*` criadas a partir de
+  `develop`. A integração será feita por Pull Request para `develop`.
 - Commits seguem Conventional Commits (`feat`, `fix`, `refactor`, `test`, `docs`,
   `chore`). Não fazer push nem merge em `develop` sem solicitação explícita.
 
@@ -129,8 +131,8 @@ src/
 │   └── ui/                 # Componentes gerados pelo shadcn/ui
 ├── features/
 │   ├── documents/          # API, schemas, storage, context e componentes
-│   ├── questions/          # API, schemas, formulário e resultados
-│   └── exams/              # API, schemas, formulário e resultados
+│   ├── questions/          # API, schemas, formulário, resultados e edição
+│   └── exams/              # API, schemas, formulário, resultados e edição
 ├── lib/
 │   ├── api-client.ts       # Instância Axios centralizada
 │   ├── api-error.ts        # Normalização de erros do FastAPI
@@ -149,6 +151,14 @@ src/
 - Não use `any`. Prefira tipos derivados dos schemas Zod.
 - Estado de servidor fica no TanStack Query; estado do último documento fica no
   `DocumentProvider`. Não adicione lib global de estado sem necessidade.
+- O rascunho de edição fica no estado local das páginas. `features/questions/draft.ts`
+  concentra clone, atualização, remoção, reordenação, normalização e validação.
+- A edição é somente local: não envia alterações ao backend e não persiste após
+  recarregar a página.
+- O tipo da questão é imutável na edição; não é possível adicionar questões
+  manualmente nesta etapa.
+- Componentes somente leitura (`QuestionCard`, `ExamResult`) permanecem
+  separados dos componentes de edição.
 
 ## 7. Convenções de código
 
@@ -175,7 +185,8 @@ src/
   - validações de upload, questões e prova;
   - persistência do documento;
   - chamadas de API com respostas simuladas;
-  - renderização de questões objetivas/subjetivas e gabarito.
+  - renderização de questões objetivas/subjetivas e gabarito;
+  - edição, remoção, reordenação, normalização e validação de rascunhos.
 - Antes de concluir uma alteração, execute:
 
 ```bash
@@ -187,7 +198,7 @@ npm run build
 
 ## 9. Definição de pronto
 
-- Funcionalidade integrada ao endpoint correspondente.
+- Funcionalidade integrada ao endpoint correspondente, quando aplicável.
 - Estados de carregamento, vazio e erro implementados.
 - Validações alinhadas ao backend.
 - Testes relevantes passando.
