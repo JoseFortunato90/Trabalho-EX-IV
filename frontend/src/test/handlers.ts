@@ -78,4 +78,33 @@ export const handlers = [
       questions: types.map((type, index) => buildQuestion(type, index)),
     })
   }),
+
+  http.post("*/exams/pdf/from-exam", async ({ request }) => {
+    const url = new URL(request.url)
+    const includeAnswerKey =
+      url.searchParams.get("include_answer_key") === "true"
+    const body = (await request.json()) as { title?: string }
+    const slug =
+      (body.title ?? "prova")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .toLowerCase() || "prova"
+    const suffix = includeAnswerKey ? "revisao" : "prova"
+    const filename = `${slug}-${suffix}.pdf`
+
+    return new HttpResponse(
+      new Blob(["%PDF-1.4\n% mock pdf\n"], {
+        type: "application/pdf",
+      }),
+      {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+        },
+      },
+    )
+  }),
 ]
