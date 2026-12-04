@@ -26,6 +26,7 @@ import { generateExam } from "@/features/exams/api"
 import { ExamEditor } from "@/features/exams/components/exam-editor"
 import { ExamForm } from "@/features/exams/components/exam-form"
 import { ExamResult } from "@/features/exams/components/exam-result"
+import { PdfExportDialog } from "@/features/exports/components/pdf-export-dialog"
 import type {
   ExamFormValues,
   ExamResponse,
@@ -183,14 +184,17 @@ export function ExamsPage() {
                     </Button>
                   </>
                 ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleEdit}
-                  >
-                    <PencilIcon />
-                    Editar
-                  </Button>
+                  <>
+                    <PdfExportDialog exam={savedDraft} />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleEdit}
+                    >
+                      <PencilIcon />
+                      Editar
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
