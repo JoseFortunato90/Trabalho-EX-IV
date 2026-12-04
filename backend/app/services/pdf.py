@@ -30,7 +30,7 @@ def build_exam_pdf(exam: ExamResponse, include_answer_key: bool = True) -> bytes
         story.append(Spacer(1, 6))
 
         if q.type == "multiple_choice":
-            for letter, text in q.alternatives.items():
+            for letter, text in (q.alternatives or {}).items():
                 story.append(Paragraph(f"{letter}) {escape(text)}", styles["BodyText"]))
         else:
             # Linhas para escrever a resposta
@@ -55,16 +55,19 @@ def build_exam_pdf(exam: ExamResponse, include_answer_key: bool = True) -> bytes
 
         for i, q in enumerate(exam.questions, start=1):
             if q.type == "multiple_choice":
+                answer = q.correct_answer or ""
+                explanation = q.explanation or ""
                 story.append(Paragraph(
-                    f"<b>{i}. {escape(q.correct_answer)}</b> - {escape(q.explanation)}",
+                    f"<b>{i}. {escape(answer)}</b> - {escape(explanation)}",
                     styles["Normal"],
                 ))
             else:
+                expected_answer = q.expected_answer or ""
                 story.append(Paragraph(
-                    f"<b>{i}. Resposta esperada:</b> {escape(q.expected_answer)}",
+                    f"<b>{i}. Resposta esperada:</b> {escape(expected_answer)}",
                     styles["Normal"],
                 ))
-                for criterion in q.grading_criteria:
+                for criterion in q.grading_criteria or []:
                     story.append(Paragraph(f"• {escape(criterion)}", styles["BodyText"]))
             story.append(Spacer(1, 10))
 
